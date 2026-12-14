@@ -118,6 +118,15 @@
         </p>
 
         <p>
+          The <code>pkg</code>, <code>name</code>, <code>class</code>, and <code>module</code> attributes in the import
+          control file can refer to Java system properties using <code>${propertyName}</code>. For example,
+          run Checkstyle with <code>-DmoduleName=orders</code> to expand
+          <code>pkg="com.example.${moduleName}"</code> to <code>pkg="com.example.orders"</code>. Undefined
+          property references remain unchanged. If an attribute contains a regular expression, the
+          property value is inserted before the expression is interpreted.
+        </p>
+
+        <p>
           The check validates an XML document when it loads the document. To validate against
           the above DTD, include the following document type declaration in your XML document:
         </p>

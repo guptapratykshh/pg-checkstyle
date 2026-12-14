@@ -100,6 +100,15 @@ import com.puppycrawl.tools.checkstyle.utils.CommonUtil;
  * </p>
  *
  * <p>
+ * The {@code pkg}, {@code name}, {@code class}, and {@code module} attributes in the import
+ * control file can refer to Java system properties using {@code ${propertyName}}. For example,
+ * run Checkstyle with {@code -DmoduleName=orders} to expand
+ * {@code pkg="com.example.${moduleName}"} to {@code pkg="com.example.orders"}. Undefined
+ * property references remain unchanged. If an attribute contains a regular expression, the
+ * property value is inserted before the expression is interpreted.
+ * </p>
+ *
+ * <p>
  * The check validates an XML document when it loads the document. To validate against
  * the above DTD, include the following document type declaration in your XML document:
  * </p>

@@ -27,6 +27,8 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import javax.xml.parsers.ParserConfigurationException;
 
@@ -122,6 +124,9 @@ public final class ImportControlLoader extends XmlLoader {
 
     /** Name for attribute 'name'. */
     private static final String NAME_ATTRIBUTE_NAME = "name";
+
+    /** Matches system property references in import control names. */
+    private static final Pattern PROPERTY_REFERENCE = Pattern.compile("\\$\\{([^{}]+)}");
 
     /** Name for attribute 'strategyOnMismatch'. */
     private static final String STRATEGY_ON_MISMATCH_ATTRIBUTE_NAME = "strategyOnMismatch";
@@ -227,11 +232,12 @@ public final class ImportControlLoader extends XmlLoader {
         final AbstractImportRule rule;
 
         if (module != null) {
-            rule = new ModuleImportRule(isAllow, isLocalOnly, module, regex);
+            rule = new ModuleImportRule(isAllow, isLocalOnly, expandProperties(module), regex);
         }
         else if (pkg != null) {
             final boolean exactMatch = attributes.getValue("exact-match") != null;
-            rule = new PkgImportRule(isAllow, isLocalOnly, pkg, exactMatch, regex);
+            rule = new PkgImportRule(isAllow, isLocalOnly, expandProperties(pkg), exactMatch,
+                    regex);
         }
         else {
             final String clazz = safeGet(attributes, "class");
@@ -372,7 +378,21 @@ public final class ImportControlLoader extends XmlLoader {
             // of the only method which calls the current one
             throw new SAXException("missing attribute " + name);
         }
-        return returnValue;
+        return expandProperties(returnValue);
+    }
+
+    /**
+     * Replaces property references with their system property values.
+     * An undefined property leaves its reference unchanged.
+     *
+     * @param value the attribute value to expand.
+     * @return the expanded attribute value.
+     */
+    private static String expandProperties(String value) {
+        return PROPERTY_REFERENCE.matcher(value).replaceAll(match -> {
+            final String replacement = System.getProperty(match.group(1), match.group());
+            return Matcher.quoteReplacement(replacement);
+        });
     }
 
 }

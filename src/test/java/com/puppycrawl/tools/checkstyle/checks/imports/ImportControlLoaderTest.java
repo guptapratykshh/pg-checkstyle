@@ -58,6 +58,39 @@ public class ImportControlLoaderTest {
             .isNotNull();
     }
 
+    /**
+     * Verifies expansion in the package tree and in all three import rule types.
+     *
+     * @throws CheckstyleException if loading the import control file fails
+     */
+    @Test
+    public void testLoadWithSystemProperties() throws CheckstyleException {
+        final String javaVersion = System.getProperty("java.specification.version");
+        final String packageName = "example.v" + javaVersion + ".api" + javaVersion;
+        final String fileName = "Input" + javaVersion + ".java";
+        final AbstractImportControl root = ImportControlLoader.load(
+                new File(getPath("InputImportControlLoaderProperties.xml")).toURI());
+        final AbstractImportControl control = root.locateFinest(packageName, fileName);
+
+        assertWithMessage("Expected the expanded file and package names to match")
+                .that(control)
+                .isInstanceOf(FileImportControl.class);
+        assertWithMessage("Expected the expanded class rule to allow the import")
+                .that(control.checkAccess(packageName, fileName, "example.Type" + javaVersion))
+                .isEqualTo(AccessResult.ALLOWED);
+        assertWithMessage("Expected the expanded package expression to allow the import")
+                .that(control.checkAccess(packageName, fileName,
+                        "library.v" + javaVersion + ".Type"))
+                .isEqualTo(AccessResult.ALLOWED);
+        assertWithMessage("Expected the expanded module name to allow the import")
+                .that(control.checkAccess(packageName, fileName, "library.v" + javaVersion))
+                .isEqualTo(AccessResult.ALLOWED);
+        assertWithMessage("Expected an undefined property reference to stay unchanged")
+                .that(control.checkAccess(packageName, fileName,
+                        "library.${checkstyle.test.undefined.import.control.property}"))
+                .isEqualTo(AccessResult.ALLOWED);
+    }
+
     @Test
     public void testWrongFormatUri() throws Exception {
         final URI uri = new URI("aaa://" + getPath("InputImportControlLoaderComplete.xml"));
