@@ -19,25 +19,18 @@
 
 package com.sun.checkstyle.test.base;
 
-import java.io.IOException;
-import java.util.Set;
-
 import org.checkstyle.base.AbstractItModuleTestSupport;
 
 import com.puppycrawl.tools.checkstyle.ConfigurationLoader;
 import com.puppycrawl.tools.checkstyle.PropertiesExpander;
 import com.puppycrawl.tools.checkstyle.api.CheckstyleException;
 import com.puppycrawl.tools.checkstyle.api.Configuration;
-import com.puppycrawl.tools.checkstyle.internal.utils.CheckUtil;
-import com.puppycrawl.tools.checkstyle.utils.ModuleReflectionUtil;
 
 public abstract class AbstractSunModuleTestSupport extends AbstractItModuleTestSupport {
 
     private static final String XML_NAME = "/sun_checks.xml";
 
     private static final Configuration CONFIGURATION;
-
-    private static final Set<Class<?>> CHECKSTYLE_MODULES;
 
     static {
         try {
@@ -47,31 +40,11 @@ public abstract class AbstractSunModuleTestSupport extends AbstractItModuleTestS
         catch (CheckstyleException exc) {
             throw new IllegalStateException("Failed to load configuration " + XML_NAME, exc);
         }
-        try {
-            CHECKSTYLE_MODULES = CheckUtil.getCheckstyleModules();
-        }
-        catch (IOException exc) {
-            throw new IllegalStateException("Failed to get checkstyle modules for " + XML_NAME,
-                    exc);
-        }
     }
 
     @Override
-    protected ModuleCreationOption findModuleCreationOption(String moduleName) {
-        ModuleCreationOption moduleCreationOption = ModuleCreationOption.IN_CHECKER;
-
-        for (Class<?> moduleClass : CHECKSTYLE_MODULES) {
-            if (moduleClass.getSimpleName().equals(moduleName)
-                    || moduleClass.getSimpleName().equals(moduleName + "Check")) {
-                if (ModuleReflectionUtil.isCheckstyleTreeWalkerCheck(moduleClass)
-                        || ModuleReflectionUtil.isTreeWalkerFilterModule(moduleClass)) {
-                    moduleCreationOption = ModuleCreationOption.IN_TREEWALKER;
-                }
-                break;
-            }
-        }
-
-        return moduleCreationOption;
+    protected boolean isTreeWalkerModule(Configuration moduleConfig) {
+        return isTreeWalkerChild(CONFIGURATION, moduleConfig);
     }
 
     /**

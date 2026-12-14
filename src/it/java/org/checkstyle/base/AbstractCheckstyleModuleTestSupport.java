@@ -19,28 +19,23 @@
 
 package org.checkstyle.base;
 
+import com.puppycrawl.tools.checkstyle.api.Configuration;
 import com.puppycrawl.tools.checkstyle.utils.ModuleReflectionUtil;
 
 public abstract class AbstractCheckstyleModuleTestSupport extends AbstractItModuleTestSupport {
 
     @Override
-    protected ModuleCreationOption findModuleCreationOption(String moduleName) {
-        ModuleCreationOption moduleCreationOption = ModuleCreationOption.IN_CHECKER;
-
-        if (!ROOT_MODULE_NAME.equals(moduleName)) {
-            try {
-                final Class<?> moduleClass = Class.forName(moduleName);
-                if (ModuleReflectionUtil.isCheckstyleTreeWalkerCheck(moduleClass)
-                        || ModuleReflectionUtil.isTreeWalkerFilterModule(moduleClass)) {
-                    moduleCreationOption = ModuleCreationOption.IN_TREEWALKER;
-                }
-            }
-            catch (ClassNotFoundException ignore) {
-                // ignore exception, assume it is not part of TreeWalker
-            }
+    protected boolean isTreeWalkerModule(Configuration moduleConfig) {
+        boolean result = false;
+        try {
+            final Class<?> moduleClass = Class.forName(moduleConfig.getName());
+            result = ModuleReflectionUtil.isCheckstyleTreeWalkerCheck(moduleClass)
+                    || ModuleReflectionUtil.isTreeWalkerFilterModule(moduleClass);
         }
-
-        return moduleCreationOption;
+        catch (ClassNotFoundException ignored) {
+            // Module configurations without a class name are treated as Checker children.
+        }
+        return result;
     }
 
 }

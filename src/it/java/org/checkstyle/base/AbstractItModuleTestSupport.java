@@ -56,22 +56,6 @@ import com.puppycrawl.tools.checkstyle.utils.CommonUtil;
 
 public abstract class AbstractItModuleTestSupport extends AbstractPathTestSupport {
 
-    /**
-     * Enum to specify options for checker creation.
-     */
-    public enum ModuleCreationOption {
-
-        /**
-         * Points that the module configurations has to be added under {@link TreeWalker}.
-         */
-        IN_TREEWALKER,
-        /**
-         * Points that checker will be created as a root of default configuration.
-         */
-        IN_CHECKER,
-
-    }
-
     protected static final String ROOT_MODULE_NAME = "root";
 
     private static final Pattern WARN_PATTERN = CommonUtil
@@ -80,12 +64,27 @@ public abstract class AbstractItModuleTestSupport extends AbstractPathTestSuppor
     private final ByteArrayOutputStream stream = new ByteArrayOutputStream();
 
     /**
-     * Find the module creation option to use for the module name.
+     * Determines whether a module is configured as a child of TreeWalker.
      *
-     * @param moduleName the module name.
-     * @return the module creation option.
+     * @param moduleConfig module configuration
+     * @return whether the module belongs under TreeWalker
      */
-    protected abstract ModuleCreationOption findModuleCreationOption(String moduleName);
+    protected abstract boolean isTreeWalkerModule(Configuration moduleConfig);
+
+    /**
+     * Looks for the selected configuration among the children of the style's TreeWalker.
+     *
+     * @param styleConfig configuration for the style being tested
+     * @param moduleConfig module selected from the style configuration
+     * @return whether the style places this module under TreeWalker
+     */
+    protected static boolean isTreeWalkerChild(Configuration styleConfig,
+            Configuration moduleConfig) {
+        return Arrays.stream(styleConfig.getChildren())
+                .filter(config -> "TreeWalker".equals(config.getName()))
+                .flatMap(config -> Arrays.stream(config.getChildren()))
+                .anyMatch(child -> child == moduleConfig);
+    }
 
     /**
      * Returns test logger.
@@ -262,23 +261,6 @@ public abstract class AbstractItModuleTestSupport extends AbstractPathTestSuppor
      */
     protected final Checker createChecker(Configuration moduleConfig)
             throws Exception {
-        final String name = moduleConfig.getName();
-
-        return createChecker(moduleConfig, findModuleCreationOption(name));
-    }
-
-    /**
-     * Creates {@link Checker} instance based on the given {@link Configuration} instance.
-     *
-     * @param moduleConfig {@code Configuration} instance.
-     * @param moduleCreationOption {@code IN_TREEWALKER} if the {@code moduleConfig} should be added
-     *                                                  under {@code TreeWalker}.
-     * @return {@code Checker} instance based on the given {@code Configuration} instance.
-     * @throws Exception if an exception occurs during checker configuration.
-     */
-    protected final Checker createChecker(Configuration moduleConfig,
-                                 ModuleCreationOption moduleCreationOption)
-            throws Exception {
         final Checker checker = new Checker();
         checker.setModuleClassLoader(Thread.currentThread().getContextClassLoader());
         // make sure the tests always run with English error messages
@@ -287,17 +269,15 @@ public abstract class AbstractItModuleTestSupport extends AbstractPathTestSuppor
         checker.setLocaleCountry(locale.getCountry());
         checker.setLocaleLanguage(locale.getLanguage());
 
-        if (moduleCreationOption == ModuleCreationOption.IN_TREEWALKER) {
-            final Configuration config = createTreeWalkerConfig(moduleConfig);
-            checker.configure(config);
-        }
-        else if (ROOT_MODULE_NAME.equals(moduleConfig.getName())
+        if (ROOT_MODULE_NAME.equals(moduleConfig.getName())
                 || "Checker".equals(moduleConfig.getName())) {
             checker.configure(moduleConfig);
         }
+        else if (isTreeWalkerModule(moduleConfig)) {
+            checker.configure(createTreeWalkerConfig(moduleConfig));
+        }
         else {
-            final Configuration config = createRootConfig(moduleConfig);
-            checker.configure(config);
+            checker.configure(createRootConfig(moduleConfig));
         }
         checker.addListener(getBriefUtLogger());
         return checker;
