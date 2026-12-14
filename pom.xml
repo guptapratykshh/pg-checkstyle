@@ -201,6 +201,8 @@
     <project.build.outputTimestamp>2026-12-02T16:38:09Z</project.build.outputTimestamp>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
     <surefire.options />
+    <checkstyle.test.assembly>false</checkstyle.test.assembly>
+    <maven.source.skip>false</maven.source.skip>
     <projectVersion>${project.version}</projectVersion>
     <antlr4.version>4.13.2</antlr4.version>
     <site.plugin.version>3.22.0</site.plugin.version>
@@ -1812,6 +1814,12 @@
             <include>org/checkstyle/**/*.java</include>
           </includes>
           <systemPropertyVariables>
+            <checkstyle.test.artifactBase>
+              ${project.build.directory}/${project.build.finalName}
+            </checkstyle.test.artifactBase>
+            <checkstyle.test.version>${project.version}</checkstyle.test.version>
+            <checkstyle.test.assembly>${checkstyle.test.assembly}</checkstyle.test.assembly>
+            <maven.source.skip>${maven.source.skip}</maven.source.skip>
             <header.file.paths.separated.by.coma>
               ${project.basedir}/src/it/resources/com/openjdk/checkstyle/test/chapterformatting/rulecopyrightnotice/openjdk-style.header
             </header.file.paths.separated.by.coma>
@@ -2650,6 +2658,7 @@
       <!-- mvn -Passembly,no-validations package -->
       <id>assembly</id>
       <properties>
+        <checkstyle.test.assembly>true</checkstyle.test.assembly>
         <maven.site.skip>true</maven.site.skip>
         <assembly.skipAssembly>true</assembly.skipAssembly>
       </properties>
