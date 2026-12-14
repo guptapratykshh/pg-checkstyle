@@ -38,6 +38,11 @@
           <img alt="screenshot" src="images/gui_screenshot_importing_eclipse.png"/>
         </span>
       </p>
+      <p>
+        To use the Checkstyle Java formatter profile, open Java > Code Style > Formatter in
+        Eclipse Preferences and import <code>config/eclipse-formatter.xml</code> from the
+        cloned repository.
+      </p>
     </section>
 
     <section name="Setup Maven plugin connectors">
